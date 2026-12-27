@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FolioRAG · Hybrid retrieval</title>
+<style>
+:root{color-scheme:dark;--accent:#79dcc5;--text:#f3f5fb;--muted:#a6acbf;--line:#2c3344;--panel:#161c29;--base:#0e121b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);color:var(--text);font:15px/1.55 system-ui,sans-serif}
+body:before{content:"";position:absolute;inset:0 0 auto;height:460px;pointer-events:none;z-index:-1;
+background:radial-gradient(ellipse at 80% -20%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 65%)}
+main,nav{width:min(1160px,92%);margin:auto}
+nav,.row,.label,form,.inline{display:flex;align-items:center;gap:12px}
+nav,.row{justify-content:space-between}
+nav{padding:25px 0;border-bottom:1px solid var(--line)}
+nav strong{font-size:20px;letter-spacing:-1px}
+nav a{color:var(--text);font-size:14px;text-decoration:none}
+nav a:hover{color:var(--accent)}
+#mode{margin-left:auto;margin-right:16px}
+h1{font-size:clamp(32px,4.6vw,60px);letter-spacing:-.055em;line-height:1.1;font-weight:550;margin:13px 0}
+h2{font-size:19px;letter-spacing:-.03em;margin:0}
+p{margin:6px 0;color:var(--muted)}
+header{margin:46px 0 25px}
+.label,.mono,code,summary,pre{font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
+.label,summary{text-transform:uppercase;letter-spacing:.12em}
+.label,.tag,summary{color:var(--accent)}
+.mark{width:22px;height:22px;display:inline-block;background:repeating-linear-gradient(115deg,var(--accent) 0 4px, transparent 4px 7px);border-radius:6px}
+button,input,select{font:inherit;padding:12px 15px;background:var(--panel);color:var(--text);border-radius:9px;border:1px solid var(--line);min-width:0}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+form{margin:18px 0;padding:7px;background:var(--panel);border:1px solid #3e475e;border-radius:14px}
+input{flex:1;border:0}
+button.primary{font-weight:650;color:#101521;background:var(--accent);border:0;padding-inline:24px}
+button[disabled]{opacity:.55;cursor:progress}
+select{width:100%;max-width:720px;font-size:16px}
+.tools{margin-bottom:25px}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
+.stack{display:grid;gap:17px;align-content:start;min-width:0}
+.answer{white-space:pre-line;font-size:18px;letter-spacing:-.015em;margin:16px 0 0;line-height:1.65}
+.ribbon{display:flex;gap:9px;flex-wrap:wrap;align-items:center;color:var(--muted);margin:10px 0}
+.tag{background:#0e121b;border-radius:6px;padding:3px 8px}
+hr{border:0;border-top:1px solid var(--line);margin:19px 0}
+.bar{height:7px;border-radius:5px;background:#2c3341;margin:9px 0 16px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:5px;transform-origin:left;animation:fill .5s ease-out}
+@keyframes fill{from{transform:scaleX(0)}}
+.small{color:var(--muted);font-size:13px}
+.source{border-top:1px solid var(--line);padding:16px 0 0;margin-top:16px}
+pre{padding:16px;border-radius:9px;background:var(--base);max-height:440px;overflow:auto;white-space:pre-wrap;color:#dce2f4}
+summary{padding:4px 0}
+article,div,section,h2,pre,p{overflow-wrap:anywhere;min-width:0}
+footer{margin:25px 0 55px;line-height:1.7}
+#warning{color:#ffbf86}
+[hidden]{display:none!important}
+@media(max-width:780px){.grid{grid-template-columns:100%}.panel{padding:17px}.inline{align-items:stretch;flex-direction:column}#mode{display:none}header{margin-top:29px}.answer{font-size:16px}nav{padding:16px 0}form{align-items:stretch;flex-direction:column}input{font-size:16px}button{font-size:15px}select{text-overflow:ellipsis}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<nav><div class="mark"></div><strong>FolioRAG</strong><span class="label" id="mode"></span>
+<a href="https://github.com/Djordje3002/FolioRAG">View source ↗</a></nav>
+<main>
+<header><span class="label">Hybrid retrieval</span>
+<h1>Where is that documented?</h1><p id="intro"></p></header>
+<section class="tools">
+<form hidden><input aria-label="Question" maxlength="480" required><button class="primary">Run query ↗</button></form>
+<div class="inline"><label for="examples" class="label">Examples</label><select id="examples"></select></div>
+<p role="alert" id="warning"></p>
+</section>
+<section id="result" aria-live="polite" class="grid"></section>
+<footer class="small">The bars show candidate utility relative to the best score. Citation eligibility is checked separately.<br>FolioRAG · Synthetic data · <span id="origin"></span></footer>
+</main>
+<script id="records" type="application/json">{"How long can consumers rewind acknowledged events?":{"answer":"Relay keeps acknowledged events for 72 hours. Consumers can rewind a partition to any offset inside that replay window. [S1]","status":"answered","evidence":[{"id":"S1","title":"Replay window","text":"Relay keeps acknowledged events for 72 hours. Consumers can rewind a partition to any offset inside that replay window.","location":"relay.md#L2-L2","revision":"c34bd2c855a68a763472d8fa4d67a569dab63972d3c749796ffa0267097c3e19"}],"trace":{"method":"hybrid","ranking":[{"source":"relay.md#L2-L2","index":16,"bm25":9.3379,"cosine":0.953,"coverage":0.8,"score":1.2552},{"source":"archive.md#L5-L5","index":1,"bm25":4.3918,"cosine":0.6978,"coverage":0.4,"score":0.6807},{"source":"relay.md#L11-L11","index":19,"bm25":1.8553,"cosine":0.4256,"coverage":0.2,"score":0.5245},{"source":"relay.md#L5-L5","index":17,"bm25":0,"cosine":0.6318,"coverage":0,"score":0.2607}],"snapshot":1,"workspace":"engineering","passages":24}},"What should I do after OFFSET_GONE?":{"answer":"When Relay returns OFFSET_GONE, load the newest snapshot and resume from its checkpoint. Older records cannot be recovered from the broker. [S1]","status":"answered","evidence":[{"id":"S1","title":"Expired offsets","text":"When Relay returns OFFSET_GONE, load the newest snapshot and resume from its checkpoint. Older records cannot be recovered from the broker.","location":"relay.md#L5-L5","revision":"c34bd2c855a68a763472d8fa4d67a569dab63972d3c749796ffa0267097c3e19"}],"trace":{"method":"hybrid","ranking":[{"source":"relay.md#L5-L5","index":17,"bm25":2.7302,"cosine":0.9932,"coverage":1,"score":0.9984},{"source":"archive.md#L5-L5","index":1,"bm25":0,"cosine":0.5901,"coverage":0,"score":0.2604},{"source":"relay.md#L2-L2","index":16,"bm25":0,"cosine":0.5227,"coverage":0,"score":0.2491},{"source":"releases.md#L11-L11","index":23,"bm25":0,"cosine":0.3941,"coverage":0,"score":0.231}],"snapshot":1,"workspace":"engineering","passages":24}},"How long are daily snapshots retained?":{"answer":"The archive retains daily snapshots for 35 days. Each export is compressed before transfer. [S1]","status":"answered","evidence":[{"id":"S1","title":"Snapshot retention","text":"The archive retains daily snapshots for 35 days. Each export is compressed before transfer.","location":"archive.md#L2-L2","revision":"19f237add984ca6f9beba45ae471747d351acc402632d6f6ce37bfc996163dbd"}],"trace":{"method":"hybrid","ranking":[{"source":"archive.md#L2-L2","index":0,"bm25":5.4268,"cosine":0.8486,"coverage":0.5,"score":0.9675},{"source":"indexes.md#L5-L5","index":9,"bm25":5.7858,"cosine":0.8573,"coverage":0.5,"score":0.7651},{"source":"archive.md#L8-L8","index":2,"bm25":0,"cosine":0.4874,"coverage":0,"score":0.2281},{"source":"archive.md#L5-L5","index":1,"bm25":0,"cosine":0.2469,"coverage":0,"score":0.1988}],"snapshot":1,"workspace":"engineering","passages":24}},"What triggers a canary rollback?":{"answer":"Roll back the canary when the error rate stays above 2 percent for five minutes. Freeze all pending promotions. [S1]","status":"answered","evidence":[{"id":"S1","title":"Rollback triggers","text":"Roll back the canary when the error rate stays above 2 percent for five minutes. Freeze all pending promotions.","location":"releases.md#L5-L5","revision":"aec1cde8648b3b0daad569605d4e341b403c0e7a65db9c5281dca294f376d291"}],"trace":{"method":"hybrid","ranking":[{"source":"releases.md#L5-L5","index":21,"bm25":7.0005,"cosine":0.9674,"coverage":1,"score":0.9925},{"source":"releases.md#L2-L2","index":20,"bm25":3.3877,"cosine":0.75,"coverage":0.3333,"score":0.649},{"source":"indexes.md#L8-L8","index":10,"bm25":2.2345,"cosine":0.301,"coverage":0.3333,"score":0.5906},{"source":"releases.md#L8-L8","index":22,"bm25":0,"cosine":0.1588,"coverage":0,"score":0.1924}],"snapshot":1,"workspace":"engineering","passages":24}},"What is the price of premium support?":{"answer":"No passage clears the lexical support threshold.","status":"abstained","evidence":[],"trace":{"method":"hybrid","ranking":[],"snapshot":1,"workspace":"engineering","passages":24}}}</script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const records = JSON.parse($("#records").textContent);
+const local = location.protocol === "http:" && ["localhost","127.0.0.1"].includes(location.hostname);
+const select = $("#examples");
+const form = $("form");
+const input = $("input");
+function el(parent, tag, text, cls) {
+    const child = document.createElement(tag);
+    if (text !== undefined) child.textContent = text;
+    if (cls) child.className = cls;
+    parent.appendChild(child);
+    return child;
+}
+function card(parent, label) {
+    const c = el(parent, "article", undefined, "panel");
+    el(c, "h2", label);
+    return c;
+}
+function bar(parent, name, value, fraction, detail) {
+    const line = el(parent, "div", undefined, "row");
+    el(line,"span",name,"mono");
+    el(line,"strong",value,"mono tag");
+    if (detail) el(parent,"p",detail,"small");
+    const track = el(parent,"div",undefined,"bar");
+    el(track,"i").style.width = (100 * Math.max(0, Math.min(1, fraction))) + "%";
+}
+function analyze(container, trace) {
+    const panel = card(container, "Retrieval ranking");
+    el(panel, "p", trace.method + " · " + trace.passages + " passages · snapshot " + trace.snapshot, "small");
+    el(panel,"hr");
+    if (!trace.ranking.length) el(panel,"p","No matching passages.");
+    for (const r of trace.ranking) {
+        bar(panel, r.source, r.score.toFixed(3), r.score / Math.max(trace.ranking[0].score, .0001),
+            "BM25 " + r.bm25.toFixed(2) + " · cosine " + r.cosine.toFixed(2) + " · " + Math.round(100 * r.coverage) + "% overlap");
+    }
+}
+function render(data) {
+    const root = $("#result");
+    root.replaceChildren();
+    const left = el(root,"div",undefined,"stack");
+    const right = el(root,"div",undefined,"stack");
+    const answer = card(left, data.status === "answered" ? "Grounded answer" : "More evidence needed");
+    const badge = el(answer,"div",undefined,"ribbon mono");
+    el(badge,"span",data.status,"tag");
+    el(badge,"span",local ? data.generation + " · " + data.duration_ms + " ms" : "recorded example");
+    el(answer,"div",data.answer,"answer");
+    if (data.model_summary) {
+        el(answer,"hr");
+        el(answer,"span","Model interpretation","label");
+        el(answer,"p",data.model_summary,"answer");
+    }
+    analyze(right,data.trace);
+    if (data.evidence.length) {
+        const refs = card(left,"Evidence · " + data.evidence.length);
+        for (const item of data.evidence) {
+            const article = el(refs,"div",undefined,"source");
+            const heading = el(article,"div",undefined,"inline");
+            el(heading,"span",item.id,"mono tag");
+            el(heading,"strong",item.title);
+            el(article,"p",item.text);
+            if (item.location) el(article,"div",item.location,"small mono");
+        }
+    }
+    const details = el(right,"details",undefined,"panel");
+    el(details,"summary","Inspect full trace");
+    el(details,"pre",JSON.stringify(data.trace,null,2));
+}
+let sequence = 0;
+async function run(question) {
+    const id = ++sequence;
+    $("#warning").textContent = "";
+    if (!local) return render(records[question]);
+    $("button").disabled = true;
+    $("#result").replaceChildren();
+    $("#warning").textContent = "Running query…";
+    try {
+        const res = await fetch("/ask", {method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({question})});
+        const data = await res.json();
+        if (sequence !== id) return;
+        if (!res.ok) throw Error(data.error);
+        $("#warning").textContent = "";
+        render(data);
+    } catch (e) {
+        if (sequence === id) $("#warning").textContent = e.message || "Unable to query the local pipeline.";
+    } finally {
+        if (sequence === id) $("button").disabled = false;
+    }
+}
+async function start() {
+    $("#mode").textContent = local ? "Local service" : "Offline replay";
+    $("#intro").textContent = local ? "Ask about replay windows, canary releases, rate limits or snapshots." : "Explore recorded pipeline results. Run python app.py serve in the repository to ask your own questions.";
+    $("#origin").textContent = local ? "Connected to the local Python pipeline" : "Precomputed locally, no network requests";
+    form.hidden = !local;
+    const questions = local ? await (await fetch("/examples")).json() : Object.keys(records);
+    for (const q of questions) select.add(new Option(q,q));
+    const choose = () => {input.value = select.value;run(input.value)};
+    select.addEventListener("change", choose);
+    form.addEventListener("submit", e => {e.preventDefault();run(input.value)});
+    choose();
+}
+start().catch(() => {$("#warning").textContent = "Could not load examples. Check the local service."});
+</script>
+</body>
+</html>
