@@ -94,7 +94,7 @@ The passage store persists between runs. Vector fitting and document frequencies
 
 ## Model integration
 
-The default answer uses source excerpts. For generative RAG, start a local OpenAI-compatible server with JSON output support and substitute its loaded model ID below.
+The default answer uses source excerpts. For generative RAG, start a local OpenAI-compatible server with JSON Schema output support and substitute its loaded model ID below.
 
 ```sh
 export RAG_URL=http://127.0.0.1:1234/v1
@@ -104,7 +104,7 @@ python app.py serve --embedding YOUR_EMBEDDING_MODEL --model YOUR_CHAT_MODEL
 
 The second command is an alternative that also calls the local embeddings endpoint. It sends the selected passages in batches of 32. Embedding failures stop the query.
 
-[The model adapter](model.py) accepts loopback HTTP only. It requests structured claims from `/chat/completions` and checks source IDs, literal quotes and numeric tokens. Valid output appears in `model_summary` alongside the baseline. If synthesis fails, the response keeps the baseline and reports `offline fallback`. A matching quote alone cannot prove entailment. Check the evidence before trusting a generated interpretation.
+[The model adapter](model.py) accepts loopback HTTP only. It builds a JSON Schema for `/chat/completions` from required source IDs. The model writes a sentence per ID. The application attaches the original source text and validates coverage, vocabulary and numeric tokens. Handbook summaries must preserve the stated quantities. Valid output appears in `model_summary` alongside the baseline. If synthesis fails, the response keeps the baseline and reports `offline fallback`. A matching quote alone cannot prove entailment. Check the evidence before trusting a generated interpretation.
 
 ## Reproduce the checks
 

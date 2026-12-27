@@ -20,13 +20,13 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: Djordje3002/FaultlineGraph
-          ref: a16acc0c327b75ff50837a454ad139e262471986
+          ref: 0969234f9f6706af84e7202b07e673458d88d5c3
           path: FaultlineGraph
           persist-credentials: false
       - uses: actions/checkout@v6
         with:
           repository: Djordje3002/MetricLens
-          ref: cb0e881613515669beae6d46c7c46a53a4207426
+          ref: 17e236ac527849c4947ed2a8914ff17c18e97c4f
           path: MetricLens
           persist-credentials: false
       - uses: actions/setup-python@v6
