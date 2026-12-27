@@ -94,6 +94,8 @@ The passage store persists between runs. Vector fitting and document frequencies
 
 ## Model integration
 
+**[CPU model experiment](docs/inference.md)** · With MiniLM vectors, hybrid recall@3 rose from 85.71% to 92.86% on the same development questions. The Qwen 2.5 1.5B example passed the source checks. The report compares the first and revised output contracts and shows the questions, source answers and any accepted summaries.
+
 The default answer uses source excerpts. For generative RAG, start a local OpenAI-compatible server with JSON Schema output support and substitute its loaded model ID below.
 
 ```sh
