@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: Djordje3002/FaultlineGraph
-          ref: 0969234f9f6706af84e7202b07e673458d88d5c3
+          ref: 16e2bd55503a93e7f91aab0be75abc39cd938cb0
           path: FaultlineGraph
           persist-credentials: false
       - uses: actions/checkout@v6
