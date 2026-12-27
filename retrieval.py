@@ -72,7 +72,9 @@ class Search:
         if not docs:
             return
         texts = [f"{d.section} {d.text}" for d in docs]
-        self.bags = [Counter(tokens(t)) for t in texts]
+        sequences = [tokens(t) for t in texts]
+        self.bags = [Counter(seq) for seq in sequences]
+        self.bigrams = [set(zip(seq, seq[1:])) for seq in sequences]
         self.df = Counter(w for bag in self.bags for w in bag)
         self.lengths = np.asarray([sum(bag.values()) for bag in self.bags])
         self.vectors = RemoteVectors(texts, embedding) if embedding else LatentSpace(texts)
@@ -96,7 +98,12 @@ class Search:
         coverage = np.array([len(words.intersection(bag)) / len(words) for bag in self.bags])
         if mode == "hybrid":
             fused = 0.55 * reciprocal(sparse) + 0.45 * reciprocal(dense)
-            scores = 0.50 * fused + 0.27 * coverage + 0.23 * np.maximum(dense, 0)
+            # Preserve noun phrases such as "daily snapshots" across near ties.
+            ordered = tokens(query)
+            pairs = set(zip(ordered, ordered[1:]))
+            phrase = np.array([len(pairs & terms) for terms in self.bigrams])
+            scores = (0.50 * fused + 0.27 * coverage + 0.23 * np.maximum(dense, 0)
+                      + 0.16 * np.minimum(phrase, 2))
         else:
             scores = sparse if mode == "bm25" else dense
         remaining = [int(i) for i in np.argsort(-scores, kind="stable")[:24] if scores[i] > 1e-6]
@@ -125,6 +132,8 @@ class Search:
             anchors = {term for term in tokens(question) if "_" in term or term.isdigit()}
             supported = bool(anchors.intersection(self.bags[hit["index"]]))
             if not supported and hit["coverage"] < (0.50 if evidence else 0.4):
+                continue
+            if evidence and mode == "hybrid" and hit["score"] < .78 * hits[0]["score"]:
                 continue
             p = self.docs[hit["index"]]
             evidence.append({"id": f"S{len(evidence)+1}", "title": p.section,

@@ -71,6 +71,13 @@ class IndexTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 RemoteVectors(["a"], "local")
 
+    def test_phrase_disambiguates_snapshots(self):
+        from app import ROOT
+        snap = ingest(self.db, ROOT / "handbook", "a")
+        answer = Search(load(self.db, "a", snap)).answer("How long are daily snapshots retained?")
+        self.assertIn("35 days", answer["answer"])
+        self.assertNotIn("48 hours", answer["answer"])
+
     def test_regression(self):
         results = evaluate()["hybrid"]
         self.assertGreaterEqual(results["recall@3"], 0.82)
