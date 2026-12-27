@@ -1,0 +1,48 @@
+name: CPU model replay
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [inference_check.py, .github/workflows/inference.yml]
+permissions:
+  contents: read
+jobs:
+  replay:
+    timeout-minutes: 12
+    runs-on: ubuntu-latest
+    env:
+      RAG_URL: http://127.0.0.1:11434/v1
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: FolioRAG
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: Djordje3002/FaultlineGraph
+          ref: a16acc0c327b75ff50837a454ad139e262471986
+          path: FaultlineGraph
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: Djordje3002/MetricLens
+          ref: cb0e881613515669beae6d46c7c46a53a4207426
+          path: MetricLens
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Prepare a local CPU server
+        run: |
+          python -m pip install -r FolioRAG/requirements.txt
+          docker run -d --name inference -p 127.0.0.1:11434:11434 ollama/ollama
+          curl --retry 12 --retry-connrefused --retry-delay 2 --fail http://127.0.0.1:11434/api/version
+          for model in all-minilm:22m qwen2.5:1.5b; do
+            docker exec inference ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 || { tail -c 500 "$RUNNER_TEMP/pull.log"; exit 1; }
+          done
+          docker exec inference ollama list
+      - name: Compare retrieval and inspect generated answers
+        run: python FolioRAG/inference_check.py
+      - name: Stop local server
+        if: always()
+        run: docker rm -f inference || true
