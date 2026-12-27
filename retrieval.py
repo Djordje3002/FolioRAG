@@ -133,7 +133,7 @@ class Search:
             supported = bool(anchors.intersection(self.bags[hit["index"]]))
             if not supported and hit["coverage"] < (0.50 if evidence else 0.4):
                 continue
-            if evidence and mode == "hybrid" and hit["score"] < .78 * hits[0]["score"]:
+            if evidence and mode == "hybrid" and hit["score"] < .86 * hits[0]["score"]:
                 continue
             p = self.docs[hit["index"]]
             evidence.append({"id": f"S{len(evidence)+1}", "title": p.section,
